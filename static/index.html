@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SnapSave — Fast Reels, Video &amp; MP3 Song Downloader</title>
+  <meta name="description" content="Download Instagram Reels, Facebook Reels, YouTube videos in HD MP4, and extract high-quality 320kbps MP3 songs directly from any public link." />
+  <meta name="theme-color" content="#0b0d14" />
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("snapsave_theme");
+        var theme = saved || (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand" aria-label="SnapSave Home">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/>
+          </svg>
+        </span>
+        <span class="brand-text">Snap<span>Save</span></span>
+      </a>
+
+      <nav class="header-nav" aria-label="Primary Navigation">
+        <a href="#how-it-works">How It Works</a>
+        <a href="#platforms">Platforms</a>
+        <a href="#faq">FAQ</a>
+        <button type="button" id="themeToggle" class="icon-btn" aria-label="Toggle color theme" title="Toggle Light / Dark theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero & URL Extractor -->
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="hero-pill">
+        <span class="pulse-dot"></span>
+        <span>HD MP4 Videos &amp; 320kbps MP3 Songs</span>
+      </div>
+      <h1 id="hero-heading">Download Any Reel, Video or Song in Seconds</h1>
+      <p class="hero-sub">
+        Paste a link from <strong>Instagram Reels</strong>, <strong>Facebook Reels</strong>, <strong>YouTube</strong>, <strong>TikTok</strong>, or <strong>SoundCloud</strong> to save crisp HD video or studio-grade MP3 audio.
+      </p>
+
+      <form id="extractForm" class="search-box" novalidate>
+        <div class="input-wrap">
+          <span id="detectedBadge" class="detected-badge" hidden>Web</span>
+          <input
+            type="url"
+            id="urlInput"
+            name="url"
+            placeholder="Paste video, reel, or song link here..."
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            aria-label="Video or song URL"
+            required
+          />
+          <div class="input-actions">
+            <button type="button" id="clearBtn" class="ghost-btn" hidden aria-label="Clear link" title="Clear">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <path d="M18 6 6 18M6 6l12 12"/>
+              </svg>
+            </button>
+            <button type="button" id="pasteBtn" class="chip-btn" title="Paste link from clipboard">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="2" width="6" height="4" rx="1"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/>
+              </svg>
+              <span>Paste</span>
+            </button>
+          </div>
+        </div>
+        <button type="submit" id="fetchBtn" class="primary-btn">
+          <span class="btn-label">Get Link</span>
+          <svg class="btn-arrow" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14m-6-6 6 6-6 6"/>
+          </svg>
+          <span class="spinner" hidden aria-hidden="true"></span>
+        </button>
+      </form>
+
+      <div id="errorAlert" class="alert-box" role="alert" hidden></div>
+
+      <div class="supported-strip" aria-label="Supported platforms">
+        <span class="plat-pill" data-plat="instagram">Instagram Reels</span>
+        <span class="plat-pill" data-plat="facebook">Facebook Reels</span>
+        <span class="plat-pill" data-plat="youtube">YouTube HD &amp; Shorts</span>
+        <span class="plat-pill" data-plat="audio">MP3 Songs (320kbps)</span>
+        <span class="plat-pill" data-plat="tiktok">TikTok &amp; X</span>
+      </div>
+    </section>
+
+    <!-- Google AdSense Slot 1: Top Leaderboard (Zero-CLS reserved height) -->
+    <aside class="ad-section" aria-label="Advertisement">
+      <div class="ad-label">Advertisement</div>
+      <div id="ad-slot-top" class="ad-frame ad-leaderboard" data-slot-key="top_banner" data-ad-format="horizontal"></div>
+    </aside>
+
+    <!-- Smart Media Preview & Quality Picker -->
+    <section id="resultSection" class="result-card" hidden aria-live="polite">
+      <div class="result-grid">
+        <div class="media-preview">
+          <div class="thumb-frame">
+            <img id="mediaThumb" alt="Media preview thumbnail" loading="eager" decoding="async" />
+            <span id="mediaDuration" class="duration-pill" hidden>0:00</span>
+            <span id="mediaPlatform" class="platform-tag">Video</span>
+          </div>
+          <div class="media-meta">
+            <h2 id="mediaTitle" class="media-title">Media Title</h2>
+            <p id="mediaUploader" class="media-uploader">Channel</p>
+          </div>
+        </div>
+
+        <div class="format-picker">
+          <div class="mode-tabs" role="tablist" aria-label="Download Type">
+            <button type="button" id="tabVideo" class="mode-tab active" role="tab" aria-selected="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="4" width="20" height="16" rx="3"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none"/>
+              </svg>
+              <span>Video (MP4)</span>
+            </button>
+            <button type="button" id="tabAudio" class="mode-tab" role="tab" aria-selected="false">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+              </svg>
+              <span>Song / Audio (MP3)</span>
+            </button>
+          </div>
+
+          <div id="optionsList" class="options-list" role="tabpanel"></div>
+        </div>
+      </div>
+
+      <!-- Download Preparation Drawer + High-Viewability Conversion AdSense Unit -->
+      <div id="conversionDrawer" class="conversion-drawer" hidden>
+        <div class="conversion-status">
+          <div class="status-header">
+            <span id="conversionSpinner" class="spinner"></span>
+            <span id="conversionCheck" class="check-icon" hidden>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 6 9 17l-5-5"/>
+              </svg>
+            </span>
+            <div>
+              <strong id="conversionTitle">Preparing your file...</strong>
+              <p id="conversionSub" class="conversion-sub">Merging highest quality stream via FFmpeg</p>
+            </div>
+          </div>
+          <a id="manualDownloadLink" class="secondary-btn" href="#" download hidden>Save File Again</a>
+        </div>
+
+        <div class="progress-track" id="progressTrack">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <!-- Google AdSense Slot 2: Conversion Wait Display Unit -->
+        <aside class="ad-section ad-conversion-wrap" aria-label="Sponsored">
+          <div class="ad-label">Advertisement</div>
+          <div id="ad-slot-conversion" class="ad-frame ad-rectangle" data-slot-key="conversion" data-ad-format="auto"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Local Recent Downloads History -->
+    <section id="historySection" class="history-section" hidden aria-labelledby="history-heading">
+      <div class="section-head-inline">
+        <h3 id="history-heading">Recent Links</h3>
+        <button type="button" id="clearHistoryBtn" class="text-btn">Clear History</button>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </section>
+
+    <!-- How It Works -->
+    <section id="how-it-works" class="info-section" aria-labelledby="steps-heading">
+      <div class="section-header">
+        <h2 id="steps-heading">Save Media in Three Simple Steps</h2>
+        <p>Engineered for zero clutter, fast cloud extraction, and full mobile &amp; desktop compatibility.</p>
+      </div>
+      <div class="steps-grid">
+        <article class="step-card">
+          <span class="step-num">01</span>
+          <h3>Copy Any Public Link</h3>
+          <p>Open Instagram, Facebook, YouTube, TikTok, or SoundCloud and tap <strong>Share → Copy Link</strong> on the reel, video, or track.</p>
+        </article>
+        <article class="step-card">
+          <span class="step-num">02</span>
+          <h3>Choose Video or Song Quality</h3>
+          <p>Paste the link above to preview the thumbnail and duration, then select <strong>1080p/720p MP4</strong> or <strong>320kbps MP3</strong>.</p>
+        </article>
+        <article class="step-card">
+          <span class="step-num">03</span>
+          <h3>Instant Browser Save</h3>
+          <p>We merge H.264 video + AAC audio (or embed MP3 ID3 tags) so your file plays natively on iOS, Android, Mac, and Windows.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Supported Platforms -->
+    <section id="platforms" class="info-section" aria-labelledby="platforms-heading">
+      <div class="section-header">
+        <h2 id="platforms-heading">Built for Every Popular Format</h2>
+        <p>One lightweight tool for vertical short-form reels, full-length HD videos, and offline music tracks.</p>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card">
+          <h3>Instagram Reels &amp; Posts</h3>
+          <p>Save vertical 1080×1920 Instagram Reels with original audio intact and no watermarks added.</p>
+        </div>
+        <div class="feature-card">
+          <h3>Facebook Reels &amp; Watch</h3>
+          <p>Download public Facebook Reels and Watch videos in crisp MP4 ready for offline viewing.</p>
+        </div>
+        <div class="feature-card">
+          <h3>YouTube Videos &amp; Shorts</h3>
+          <p>Choose from 360p data-saver up to 1080p Full HD &amp; 4K, automatically muxed with crystal-clear audio.</p>
+        </div>
+        <div class="feature-card">
+          <h3>MP3 &amp; M4A Song Extractor</h3>
+          <p>Convert music videos, podcasts, or SoundCloud tracks into 320kbps MP3 files with embedded title metadata.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Google AdSense Slot 3: In-Content Display Unit (Lazy-loaded via IntersectionObserver) -->
+    <aside class="ad-section" aria-label="Advertisement">
+      <div class="ad-label">Advertisement</div>
+      <div id="ad-slot-content" class="ad-frame ad-rectangle" data-slot-key="in_content" data-ad-format="auto"></div>
+    </aside>
+
+    <!-- FAQ Section (Important for UX & AdSense Editorial Quality) -->
+    <section id="faq" class="info-section faq-section" aria-labelledby="faq-heading">
+      <div class="section-header">
+        <h2 id="faq-heading">Frequently Asked Questions</h2>
+      </div>
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>How do I download Instagram Reels or Facebook Reels with sound?</summary>
+          <p>Copy the public Reel URL from the Instagram or Facebook app, paste it into SnapSave, and select your preferred MP4 resolution. Our server merges both video and audio tracks automatically.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Can I convert a video link into an MP3 song?</summary>
+          <p>Yes. After pasting any video or music link, click the <strong>Song / Audio (MP3)</strong> tab and choose <strong>MP3 • 320 kbps</strong> for studio quality or <strong>192 kbps</strong> for a smaller file size.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Does SnapSave work on iPhone (Safari), Android, and PC?</summary>
+          <p>Yes. SnapSave runs purely in your browser with no app installation required. Downloaded MP4s use universal H.264/AAC encoding that plays natively in iOS Files/Photos, Android Gallery, QuickTime, and Windows Media Player.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Why did a link fail to extract?</summary>
+          <p>Only public posts and videos can be accessed. Private accounts, stories requiring login, deleted posts, or DRM-encrypted streaming services (such as Spotify or Netflix) are not supported.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <strong>SnapSave</strong>
+        <p>Lightweight universal video, reel &amp; song downloader. We do not host copyrighted files on our servers; temporary conversion streams are automatically purged within minutes.</p>
+      </div>
+      <p class="footer-legal">
+        For personal, educational, and creator-authorized archival use only. Please respect copyright holders and platform Terms of Service. SnapSave is not affiliated with YouTube, Meta, Instagram, Facebook, or TikTok.
+      </p>
+    </div>
+  </footer>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
